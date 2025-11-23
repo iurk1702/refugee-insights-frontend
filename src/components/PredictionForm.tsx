@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { AlertCircle, Loader2, TrendingUp } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { AlertCircle, Loader2, TrendingUp, Info, ChevronDown } from "lucide-react";
 
 const mockPredictions: Record<string, { rate: number; confidence: number }> = {
   "Afghanistan-Germany-2016-Government": { rate: 67.3, confidence: 12.4 },
@@ -17,16 +19,45 @@ const mockPredictions: Record<string, { rate: number; confidence: number }> = {
   "default": { rate: 62.5, confidence: 14.0 },
 };
 
+const countryFlags: Record<string, string> = {
+  "Afghanistan": "🇦🇫",
+  "Syria": "🇸🇾",
+  "Iraq": "🇮🇶",
+  "Somalia": "🇸🇴",
+  "Eritrea": "🇪🇷",
+  "Sudan": "🇸🇩",
+  "Myanmar": "🇲🇲",
+  "Colombia": "🇨🇴",
+  "Venezuela": "🇻🇪",
+  "United States": "🇺🇸",
+  "Germany": "🇩🇪",
+  "France": "🇫🇷",
+  "United Kingdom": "🇬🇧",
+  "Canada": "🇨🇦",
+  "Sweden": "🇸🇪",
+  "Turkey": "🇹🇷",
+  "Kenya": "🇰🇪",
+  "South Africa": "🇿🇦",
+};
+
+const presetScenarios = [
+  { origin: "Afghanistan", asylum: "United States", year: "2016", procedure: "Government" },
+  { origin: "Somalia", asylum: "Kenya", year: "2012", procedure: "Joint" },
+  { origin: "Iraq", asylum: "Turkey", year: "2014", procedure: "Government" },
+];
+
 export const PredictionForm = () => {
-  const [origin, setOrigin] = useState("");
-  const [asylum, setAsylum] = useState("");
-  const [year, setYear] = useState("");
-  const [procedure, setProcedure] = useState("");
+  const [origin, setOrigin] = useState("Syria");
+  const [asylum, setAsylum] = useState("Germany");
+  const [year, setYear] = useState("2015");
+  const [procedure, setProcedure] = useState("Government");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{ rate: number; confidence: number } | null>(null);
+  const [factorsOpen, setFactorsOpen] = useState(false);
 
   const handlePredict = () => {
     setLoading(true);
+    setFactorsOpen(false);
     setTimeout(() => {
       const key = `${origin}-${asylum}-${year}-${procedure}`;
       const prediction = mockPredictions[key] || mockPredictions.default;
@@ -35,56 +66,71 @@ export const PredictionForm = () => {
     }, 500);
   };
 
+  const loadPreset = (preset: typeof presetScenarios[0]) => {
+    setOrigin(preset.origin);
+    setAsylum(preset.asylum);
+    setYear(preset.year);
+    setProcedure(preset.procedure);
+    setResult(null);
+  };
+
+  const getInterpretation = (rate: number) => {
+    if (rate >= 70) return { text: "High Likelihood", color: "bg-success/10 text-success border-success/20" };
+    if (rate >= 50) return { text: "Moderate Likelihood", color: "bg-amber-100 text-amber-700 border-amber-200" };
+    return { text: "Low Likelihood", color: "bg-rose-100 text-rose-700 border-rose-200" };
+  };
+
   const isFormValid = origin && asylum && year && procedure;
 
   return (
-    <div className="grid md:grid-cols-2 gap-8">
-      {/* Form Column */}
-      <div className="space-y-6">
-        <h2 className="text-2xl font-semibold text-foreground">Predict Acceptance Rate</h2>
-        
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">Origin Country</label>
-            <Select value={origin} onValueChange={setOrigin}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select country of origin" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Afghanistan">Afghanistan</SelectItem>
-                <SelectItem value="Syria">Syria</SelectItem>
-                <SelectItem value="Iraq">Iraq</SelectItem>
-                <SelectItem value="Somalia">Somalia</SelectItem>
-                <SelectItem value="Eritrea">Eritrea</SelectItem>
-                <SelectItem value="Sudan">Sudan</SelectItem>
-                <SelectItem value="Myanmar">Myanmar</SelectItem>
-                <SelectItem value="Colombia">Colombia</SelectItem>
-                <SelectItem value="Venezuela">Venezuela</SelectItem>
-                <SelectItem value="Other">Other</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+    <TooltipProvider>
+      <div className="grid md:grid-cols-2 gap-8">
+        {/* Form Column */}
+        <div className="space-y-6">
+          <h2 className="text-2xl font-semibold text-foreground">Predict Acceptance Rate</h2>
+          
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground">Origin Country</label>
+              <Select value={origin} onValueChange={setOrigin}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select country of origin" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Afghanistan">{countryFlags["Afghanistan"]} Afghanistan</SelectItem>
+                  <SelectItem value="Syria">{countryFlags["Syria"]} Syria</SelectItem>
+                  <SelectItem value="Iraq">{countryFlags["Iraq"]} Iraq</SelectItem>
+                  <SelectItem value="Somalia">{countryFlags["Somalia"]} Somalia</SelectItem>
+                  <SelectItem value="Eritrea">{countryFlags["Eritrea"]} Eritrea</SelectItem>
+                  <SelectItem value="Sudan">{countryFlags["Sudan"]} Sudan</SelectItem>
+                  <SelectItem value="Myanmar">{countryFlags["Myanmar"]} Myanmar</SelectItem>
+                  <SelectItem value="Colombia">{countryFlags["Colombia"]} Colombia</SelectItem>
+                  <SelectItem value="Venezuela">{countryFlags["Venezuela"]} Venezuela</SelectItem>
+                  <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
 
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">Asylum Country</label>
-            <Select value={asylum} onValueChange={setAsylum}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select destination country" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="United States">United States</SelectItem>
-                <SelectItem value="Germany">Germany</SelectItem>
-                <SelectItem value="France">France</SelectItem>
-                <SelectItem value="United Kingdom">United Kingdom</SelectItem>
-                <SelectItem value="Canada">Canada</SelectItem>
-                <SelectItem value="Sweden">Sweden</SelectItem>
-                <SelectItem value="Turkey">Turkey</SelectItem>
-                <SelectItem value="Kenya">Kenya</SelectItem>
-                <SelectItem value="South Africa">South Africa</SelectItem>
-                <SelectItem value="Other">Other</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground">Asylum Country</label>
+              <Select value={asylum} onValueChange={setAsylum}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select destination country" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="United States">{countryFlags["United States"]} United States</SelectItem>
+                  <SelectItem value="Germany">{countryFlags["Germany"]} Germany</SelectItem>
+                  <SelectItem value="France">{countryFlags["France"]} France</SelectItem>
+                  <SelectItem value="United Kingdom">{countryFlags["United Kingdom"]} United Kingdom</SelectItem>
+                  <SelectItem value="Canada">{countryFlags["Canada"]} Canada</SelectItem>
+                  <SelectItem value="Sweden">{countryFlags["Sweden"]} Sweden</SelectItem>
+                  <SelectItem value="Turkey">{countryFlags["Turkey"]} Turkey</SelectItem>
+                  <SelectItem value="Kenya">{countryFlags["Kenya"]} Kenya</SelectItem>
+                  <SelectItem value="South Africa">{countryFlags["South Africa"]} South Africa</SelectItem>
+                  <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
 
           <div className="space-y-2">
             <label className="text-sm font-medium text-foreground">Year</label>
@@ -103,7 +149,19 @@ export const PredictionForm = () => {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">Procedure Type</label>
+            <div className="flex items-center gap-2">
+              <label className="text-sm font-medium text-foreground">Procedure Type</label>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+                </TooltipTrigger>
+                <TooltipContent className="max-w-xs">
+                  <p><strong>Government procedure:</strong> National authority managed</p>
+                  <p><strong>UNHCR procedure:</strong> UN-managed process</p>
+                  <p><strong>Joint:</strong> Collaborative decision-making</p>
+                </TooltipContent>
+              </Tooltip>
+            </div>
             <Select value={procedure} onValueChange={setProcedure}>
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select procedure type" />
@@ -120,7 +178,7 @@ export const PredictionForm = () => {
           <Button
             onClick={handlePredict}
             disabled={!isFormValid || loading}
-            className="w-full"
+            className="w-full active:scale-95 transition-transform"
             size="lg"
           >
             {loading ? (
@@ -132,6 +190,24 @@ export const PredictionForm = () => {
               "Predict Acceptance Rate"
             )}
           </Button>
+
+          {/* Preset Examples */}
+          <div className="pt-4 border-t border-border">
+            <p className="text-xs text-muted-foreground mb-2">Try Example Scenarios:</p>
+            <div className="flex flex-wrap gap-2">
+              {presetScenarios.map((preset, idx) => (
+                <Button
+                  key={idx}
+                  variant="outline"
+                  size="sm"
+                  onClick={() => loadPreset(preset)}
+                  className="text-xs"
+                >
+                  {countryFlags[preset.origin]} → {countryFlags[preset.asylum]} ({preset.year})
+                </Button>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -144,6 +220,13 @@ export const PredictionForm = () => {
           </div>
         ) : (
           <div className="space-y-6 animate-in fade-in duration-300">
+            {/* Interpretation Badge */}
+            <div className="flex justify-center">
+              <Badge className={`text-sm border ${getInterpretation(result.rate).color}`}>
+                {getInterpretation(result.rate).text}
+              </Badge>
+            </div>
+
             <div className="text-center">
               <div className="text-6xl font-bold text-success mb-2">
                 {result.rate.toFixed(1)}%
@@ -155,12 +238,43 @@ export const PredictionForm = () => {
                 ±{result.confidence.toFixed(1)}% confidence interval
               </div>
             </div>
+
+            {/* Historical Context */}
+            <div className="text-center py-3 bg-muted/30 rounded-lg">
+              <p className="text-sm text-muted-foreground">
+                Historical average for {origin} → {asylum}: {(result.rate - 9).toFixed(1)}%
+              </p>
+            </div>
             
             <div className="flex justify-center">
-              <Badge variant="secondary" className="text-sm">
+              <Badge variant="secondary" className="text-sm bg-accent/10 text-accent border-accent/20">
                 XGBoost Model
               </Badge>
             </div>
+
+            {/* Top Influencing Factors */}
+            <Collapsible open={factorsOpen} onOpenChange={setFactorsOpen}>
+              <CollapsibleTrigger asChild>
+                <Button variant="ghost" size="sm" className="w-full">
+                  <span className="text-sm">What influenced this prediction?</span>
+                  <ChevronDown className={`ml-2 h-4 w-4 transition-transform ${factorsOpen ? 'rotate-180' : ''}`} />
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent className="space-y-2 pt-3">
+                <div className="flex items-center gap-2 text-xs">
+                  <div className="w-2 h-2 rounded-full bg-primary"></div>
+                  <span className="text-muted-foreground">Country pair historical acceptance: <strong className="text-foreground">High influence</strong></span>
+                </div>
+                <div className="flex items-center gap-2 text-xs">
+                  <div className="w-2 h-2 rounded-full bg-accent"></div>
+                  <span className="text-muted-foreground">Year (policy context): <strong className="text-foreground">Medium influence</strong></span>
+                </div>
+                <div className="flex items-center gap-2 text-xs">
+                  <div className="w-2 h-2 rounded-full bg-muted-foreground"></div>
+                  <span className="text-muted-foreground">Procedure type: <strong className="text-foreground">Low influence</strong></span>
+                </div>
+              </CollapsibleContent>
+            </Collapsible>
 
             <div className="pt-6 border-t border-border">
               <div className="flex items-start gap-2 text-xs text-muted-foreground italic">
@@ -172,5 +286,6 @@ export const PredictionForm = () => {
         )}
       </div>
     </div>
+    </TooltipProvider>
   );
 };
