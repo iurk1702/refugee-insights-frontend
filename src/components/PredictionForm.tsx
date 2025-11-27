@@ -55,15 +55,45 @@ export const PredictionForm = () => {
   const [result, setResult] = useState<{ rate: number; confidence: number } | null>(null);
   const [factorsOpen, setFactorsOpen] = useState(false);
 
-  const handlePredict = () => {
+  const handlePredict = async () => {
     setLoading(true);
     setFactorsOpen(false);
-    setTimeout(() => {
+    
+    try {
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+      const response = await fetch(`${apiUrl}/predict`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          origin,
+          asylum,
+          year,
+          procedure,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ detail: 'Unknown error' }));
+        throw new Error(errorData.detail || `API error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      setResult({
+        rate: data.rate,
+        confidence: data.confidence,
+      });
+    } catch (error) {
+      console.error('Prediction error:', error);
+      // Fallback to mock data on error (for development)
       const key = `${origin}-${asylum}-${year}-${procedure}`;
       const prediction = mockPredictions[key] || mockPredictions.default;
       setResult(prediction);
+      // You might want to show an error toast here
+    } finally {
       setLoading(false);
-    }, 500);
+    }
   };
 
   const loadPreset = (preset: typeof presetScenarios[0]) => {
